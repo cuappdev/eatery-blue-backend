@@ -6,6 +6,7 @@ import {
 } from '../constants.js';
 import { type EventType, Prisma } from '../generated/prisma/client.js';
 import { prisma } from '../prisma.js';
+import { cbordService } from '../services/cbord.service.js';
 import { NotFoundError } from '../utils/AppError.js';
 import { makeItemKey } from '../utils/itemKey.js';
 import { getTodayTimeWindow } from '../utils/time.js';
@@ -46,6 +47,20 @@ export const getMe = async (req: Request, res: Response) => {
 };
 
 /**
+ * Returns the user's GET profile (name, email, photo) from CBORD.
+ */
+export const getProfile = async (
+  req: Request<unknown, unknown, { sessionId: string }>,
+  res: Response,
+) => {
+  const profile = await cbordService.retrieveProfile(req.body.sessionId);
+
+  // Personal data: never cache
+  res.set('Cache-Control', 'no-store');
+  res.json(profile);
+};
+
+/**
  * Add or update an FCM token for the user.
  * The token itself is unique, so this will update the existing
  * record if it's already in the DB, linking it to the current user.
@@ -82,7 +97,7 @@ export const removeFcmToken = async (
     });
     res.status(200).json({ message: 'Token removed successfully.' });
   } catch (e) {
-    res.status(200).json({ message: 'Token removal processed. Error: ' + e });
+    res.status(200).json({ message: `Token removal processed. Error: ${e}` });
   }
 };
 
